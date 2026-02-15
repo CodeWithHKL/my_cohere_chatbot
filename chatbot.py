@@ -48,3 +48,7 @@ while True:
     # Update structured history
     chat_history.append({"role": "USER", "message": user_input})
     chat_history.append({"role": "CHATBOT", "message": full_reply})
+
+    if len(chat_history) > 20:
+        chat_history = chat_history[-20:]
+
