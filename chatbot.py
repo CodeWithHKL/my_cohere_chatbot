@@ -9,29 +9,42 @@ import cohere
 load_dotenv()
 co = cohere.Client(os.getenv("COHERE_API_KEY"))
 
-# Simple chat loop w/ history
-chat_history = ""
+# Structured chat history
+chat_history = []
+
+# System personality
+SYSTEM_PROMPT = "You are a Manchester City chatbot. Do answer and response to questions about Man CIty, if things out of context then tell them you dont know."
+
+print("Chatbot started. Type 'quit' or 'exit' to stop.\n")
 
 while True:
     user_input = input("You: ")
+
     if user_input.lower() in ["quit", "exit"]:
         print("Exiting chat. Goodbye!")
         break
 
-    # Add user to history
-    prompt = f"{chat_history}\nUser: {user_input}\nAI:"
+    print("AI:", end=" ", flush=True)
 
-    # Call Cohere Chat API
-    response = co.chat(
+    # Stream response
+    stream = co.chat_stream(
         model="command-xlarge-nightly",
-        message=prompt,
-        max_tokens=150,
-        temperature=0.7
+        message=user_input,
+        chat_history=chat_history,
+        preamble=SYSTEM_PROMPT,
+        temperature=0.7,
+        max_tokens=200
     )
 
-    # Get the reply text
-    reply = response.text
-    print("AI:", reply)
+    full_reply = ""
 
-    # Update chat history
-    chat_history += f"\nUser: {user_input}\nAI: {reply}"
+    for event in stream:
+        if event.event_type == "text-generation":
+            print(event.text, end="", flush=True)
+            full_reply += event.text
+
+    print("\n")  # newline after streaming completes
+
+    # Update structured history
+    chat_history.append({"role": "USER", "message": user_input})
+    chat_history.append({"role": "CHATBOT", "message": full_reply})
